@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Monitor Voos">
+    <meta name="theme-color" content="#667eea">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%23667eea' width='100' height='100'/><text y='75' font-size='70' fill='white' text-anchor='middle' x='50'>✈️</text></svg>">
+    <title>Monitor de Passagens Aéreas</title>
+    <style>
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --accent-color: #f39c12;
+            --success-color: #27ae60;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            min-height: 100vh;
+            padding: 20px;
+            padding-bottom: 40px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .settings-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .settings-btn:active {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .share-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .share-btn:active {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        h1 {
+            font-size: 2em;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1em;
+            opacity: 0.95;
+        }
+
+        .search-section {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 15px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            -webkit-appearance: none;
+            appearance: none;
+            background: white;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23333' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 35px;
+        }
+
+        .search-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .search-btn:active {
+            transform: scale(0.98);
+        }
+
+        .flights-grid {
+            display: grid;
+            gap: 20px;
+        }
+
+        .flight-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .flight-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        }
+
+        .flight-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .destination {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .airline {
+            font-size: 0.85em;
+            color: #666;
+            background: #f0f0f0;
+            padding: 5px 12px;
+            border-radius: 20px;
+        }
+
+        .price-section {
+            margin: 15px 0;
+        }
+
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+        }
+
+        .current-price {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border: 2px solid var(--primary-color);
+        }
+
+        .price-label {
+            font-weight: 600;
+            color: #555;
+            font-size: 0.9em;
+        }
+
+        .price-value {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .price-3months .price-value {
+            color: var(--accent-color);
+            font-size: 1.2em;
+        }
+
+        .price-year .price-value {
+            color: var(--success-color);
+            font-size: 1.2em;
+        }
+
+        .price-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.7em;
+            font-weight: 700;
+            margin-left: 6px;
+        }
+
+        .badge-current {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .badge-3months {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        .badge-year {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .savings {
+            text-align: center;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+
+        .savings-text {
+            color: var(--success-color);
+            font-weight: 600;
+            font-size: 0.95em;
+            line-height: 1.4;
+        }
+
+        .flight-details {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid #f0f0f0;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .detail-label {
+            font-size: 0.8em;
+            color: #888;
+            font-weight: 600;
+        }
+
+        .detail-value {
+            font-size: 0.95em;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .price-chart {
+            margin: 15px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .chart-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .chart-label {
+            width: 70px;
+            font-size: 0.8em;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .chart-bar-container {
+            flex: 1;
+            height: 25px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .chart-bar-fill {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 8px;
+            color: white;
+            font-weight: 600;
+            font-size: 0.75em;
+            transition: width 0.5s ease;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+            font-size: 1.1em;
+        }
+
+        .install-prompt {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            text-align: center;
+        }
+
+        .install-prompt h3 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .install-prompt p {
+            color: #555;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .install-steps {
+            text-align: left;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 0.9em;
+            color: #333;
+        }
+
+        .install-steps li {
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        /* Modal de Configurações */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .modal-header h2 {
+            font-size: 1.5em;
+            color: #333;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            color: #999;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .color-option {
+            margin-bottom: 20px;
+        }
+
+        .color-option label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .color-btn {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 3px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .color-btn.active {
+            border-color: #333;
+            transform: scale(1.1);
+        }
+
+        .color-btn.active::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .icon-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .icon-btn {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 3px solid #e0e0e0;
+            border-radius: 12px;
+            background: white;
+            font-size: 28px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-btn.active {
+            border-color: var(--primary-color);
+            background: rgba(102, 126, 234, 0.1);
+            transform: scale(1.1);
+        }
+
+        .apply-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        .share-result-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #1da1f2 0%, #0d8bd9 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .share-result-btn:active {
+            transform: scale(0.98);
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.5em;
+            }
+            
+            .subtitle {
+                font-size: 0.9em;
+            }
+            
+            body {
+                padding: 15px;
+            }
+
+            .settings-btn, .share-btn {
+                width: 35px;
+                height: 35px;
+                font-size: 18px;
+                top: 15px;
+            }
+
+            .share-btn {
+                left: 15px;
+            }
+
+            .settings-btn {
+                right: 15px;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .flights-grid {
+                grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-size: 15px;
+            z-index: 2000;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .toast.show {
+            display: block;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="install-prompt" id="installPrompt">
+            <h3>📱 Instale este App no seu iPhone!</h3>
+            <p><strong>Para usar como aplicativo nativo:</strong></p>
+            <ol class="install-steps">
+                <li>Toque no botão <strong>"Compartilhar"</strong> 📤 (parte inferior da tela)</li>
+                <li>Role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong> ➕</li>
+                <li>Toque em <strong>"Adicionar"</strong></li>
+                <li>Pronto! O app aparecerá na sua tela inicial ✨</li>
+            </ol>
+        </div>
+
+        <header>
+            <button class="share-btn" onclick="shareApp()">📤</button>
+            <button class="settings-btn" onclick="openSettings()">⚙️</button>
+            <h1 id="appIcon">✈️</h1>
+            <h1>Monitor de Passagens</h1>
+            <p class="subtitle">Montes Claros (MOC) → Estados Unidos 🇺🇸</p>
+        </header>
+
+        <div class="search-section">
+            <form id="searchForm">
+                <div class="form-group">
+                    <label for="destination">🌎 Destino nos EUA</label>
+                    <select id="destination" required>
+                        <option value="">Selecione o destino...</option>
+                        <option value="MIA">Miami (MIA)</option>
+                        <option value="NYC">Nova York (JFK/LGA/EWR)</option>
+                        <option value="LAX">Los Angeles (LAX)</option>
+                        <option value="ORD">Chicago (ORD)</option>
+                        <option value="SFO">São Francisco (SFO)</option>
+                        <option value="LAS">Las Vegas (LAS)</option>
+                        <option value="MCO">Orlando (MCO)</option>
+                        <option value="BOS">Boston (BOS)</option>
+                        <option value="ATL">Atlanta (ATL)</option>
+                        <option value="DFW">Dallas (DFW)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="departure">🛫 Data de Ida</label>
+                    <input type="date" id="departure" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="return">🛬 Data de Volta</label>
+                    <input type="date" id="return" required>
+                </div>
+
+                <button type="submit" class="search-btn">🔍 Buscar Voos</button>
+            </form>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <!-- Modal de Configurações -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⚙️ Personalizar App</h2>
+                <button class="close-btn" onclick="closeSettings()">&times;</button>
+            </div>
+
+            <div class="color-option">
+                <label>🎨 Cor Principal</label>
+                <div class="color-grid">
+                    <button type="button" class="color-btn active" data-primary="#667eea" data-secondary="#764ba2" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);" onclick="selectColor(this)"></button>
+                    <button type="button" class="color-btn" data-primary="#1e90ff" data-secondary="#4169e1" style="background: linear-gradient(135deg, #1e90ff 0%, #4169e1 100%);" onclick="selectColor(this)"></button>
+                    <button type="button" class="color-btn" data-primary="#2ecc71" data-secondary="#27ae60" style="background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);" onclick="selectColor(this)"></button>
+                    <button type="button" class="color-btn" data-primary="#f39c12" data-secondary="#e67e22" style="background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);" onclick="selectColor(this)"></button>
+                    <button type="button" class="color-btn" data-primary="#e74c3c" data-secondary="#c0392b" style="background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);" onclick="selectColor(this)"></button>
+                    <button type="button" class="color-btn" data-primary="#9b59b6" data-secondary="#8e44ad" style="background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);" onclick="selectColor(this)"></button>
+                    <button type="button" class="color-btn" data-primary="#1abc9c" data-secondary="#16a085" style="background: linear-gradient(135deg, #1abc9c 0%, #16a085 100%);" onclick="selectColor(this)"></button>
+                    <button type="button" class="color-btn" data-primary="#34495e" data-secondary="#2c3e50" style="background: linear-gradient(135deg, #34495e 0%, #2c3e50 100%);" onclick="selectColor(this)"></button>
+                </div>
+            </div>
+
+            <div class="color-option">
+                <label>✈️ Ícone do App</label>
+                <div class="icon-grid">
+                    <button type="button" class="icon-btn active" data-icon="✈️" onclick="selectIcon(this)">✈️</button>
+                    <button type="button" class="icon-btn" data-icon="🛫" onclick="selectIcon(this)">🛫</button>
+                    <button type="button" class="icon-btn" data-icon="🛬" onclick="selectIcon(this)">🛬</button>
+                    <button type="button" class="icon-btn" data-icon="🌎" onclick="selectIcon(this)">🌎</button>
+                    <button type="button" class="icon-btn" data-icon="🗺️" onclick="selectIcon(this)">🗺️</button>
+                    <button type="button" class="icon-btn" data-icon="💰" onclick="selectIcon(this)">💰</button>
+                    <button type="button" class="icon-btn" data-icon="💳" onclick="selectIcon(this)">💳</button>
+                    <button type="button" class="icon-btn" data-icon="🎫" onclick="selectIcon(this)">🎫</button>
+                    <button type="button" class="icon-btn" data-icon="🌴" onclick="selectIcon(this)">🌴</button>
+                    <button type="button" class="icon-btn" data-icon="🏖️" onclick="selectIcon(this)">🏖️</button>
+                </div>
+            </div>
+
+            <button class="apply-btn" onclick="applySettings()">✅ Aplicar Mudanças</button>
+        </div>
+    </div>
+
+    <!-- Toast de Notificação -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const flightData = {
+            'MIA': { airline: 'LATAM', current: 2890, threeMonths: 2450, year: 1980, stops: '1 escala', duration: '12h 30m' },
+            'NYC': { airline: 'United Airlines', current: 3450, threeMonths: 2990, year: 2650, stops: '1 escala', duration: '14h 15m' },
+            'LAX': { airline: 'American Airlines', current: 3890, threeMonths: 3320, year: 2890, stops: '2 escalas', duration: '16h 45m' },
+            'ORD': { airline: 'United Airlines', current: 3250, threeMonths: 2850, year: 2450, stops: '1 escala', duration: '13h 20m' },
+            'SFO': { airline: 'Delta Airlines', current: 4120, threeMonths: 3650, year: 3100, stops: '2 escalas', duration: '17h 30m' },
+            'LAS': { airline: 'Southwest', current: 3680, threeMonths: 3200, year: 2750, stops: '2 escalas', duration: '15h 40m' },
+            'MCO': { airline: 'LATAM', current: 2950, threeMonths: 2580, year: 2150, stops: '1 escala', duration: '11h 50m' },
+            'BOS': { airline: 'JetBlue', current: 3580, threeMonths: 3100, year: 2680, stops: '1 escala', duration: '13h 45m' },
+            'ATL': { airline: 'Delta Airlines', current: 3150, threeMonths: 2780, year: 2380, stops: '1 escala', duration: '12h 10m' },
+            'DFW': { airline: 'American Airlines', current: 3380, threeMonths: 2950, year: 2550, stops: '1 escala', duration: '14h 25m' }
+        };
+
+        const cityNames = {
+            'MIA': 'Miami', 'NYC': 'Nova York', 'LAX': 'Los Angeles', 'ORD': 'Chicago', 'SFO': 'São Francisco',
+            'LAS': 'Las Vegas', 'MCO': 'Orlando', 'BOS': 'Boston', 'ATL': 'Atlanta', 'DFW': 'Dallas'
+        };
+
+        let selectedPrimaryColor = '#667eea';
+        let selectedSecondaryColor = '#764ba2';
+        let selectedIcon = '✈️';
+        let currentSearchData = null;
+
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('departure').min = today;
+        document.getElementById('return').min = today;
+
+        // Carregar configurações salvas
+        loadSettings();
+
+        if (window.matchMedia('(display-mode: standalone)').matches) {
+            document.getElementById('installPrompt').style.display = 'none';
+        }
+
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const destination = document.getElementById('destination').value;
+            const departure = document.getElementById('departure').value;
+            const returnDate = document.getElementById('return').value;
+
+            if (!destination || !departure || !returnDate) {
+                alert('Por favor, preencha todos os campos!');
+                return;
+            }
+
+            currentSearchData = { destination, departure, returnDate };
+            displayResults(destination, departure, returnDate);
+        });
+
+        function displayResults(destination, departure, returnDate) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<div class="loading">🔄 Buscando melhores preços...</div>';
+
+            setTimeout(() => {
+                const flight = flightData[destination];
+                const cityName = cityNames[destination];
+                const savings3Months = flight.current - flight.threeMonths;
+                const savingsYear = flight.current - flight.year;
+                const bestSavings = Math.max(savings3Months, savingsYear);
+                const maxPrice = Math.max(flight.current, flight.threeMonths, flight.year);
+
+                resultsDiv.innerHTML = `
+                    <div class="flights-grid">
+                        <div class="flight-card">
+                            <div class="flight-header">
+                                <div class="destination">${cityName}</div>
+                                <div class="airline">${flight.airline}</div>
+                            </div>
+                            <div class="price-section">
+                                <div class="price-row current-price">
+                                    <div class="price-label">💰 Preço Atual <span class="price-badge badge-current">HOJE</span></div>
+                                    <div class="price-value">R$ ${flight.current.toLocaleString('pt-BR')}</div>
+                                </div>
+                                <div class="price-row price-3months">
+                                    <div class="price-label">📊 Menor (3 meses) <span class="price-badge badge-3months">90 DIAS</span></div>
+                                    <div class="price-value">R$ ${flight.threeMonths.toLocaleString('pt-BR')}</div>
+                                </div>
+                                <div class="price-row price-year">
+                                    <div class="price-label">📈 Menor (1 ano) <span class="price-badge badge-year">12 MESES</span></div>
+                                    <div class="price-value">R$ ${flight.year.toLocaleString('pt-BR')}</div>
+                                </div>
+                            </div>
+                            ${bestSavings > 0 ? `<div class="savings"><div class="savings-text">💡 Você poderia economizar até<br>R$ ${bestSavings.toLocaleString('pt-BR')} esperando uma promoção!</div></div>` : ''}
+                            <div class="price-chart">
+                                <div class="chart-bar">
+                                    <div class="chart-label">Atual</div>
+                                    <div class="chart-bar-container">
+                                        <div class="chart-bar-fill" style="width: ${(flight.current / maxPrice) * 100}%; background: linear-gradient(90deg, ${selectedPrimaryColor} 0%, ${selectedSecondaryColor} 100%);">R$ ${flight.current}</div>
+                                    </div>
+                                </div>
+                                <div class="chart-bar">
+                                    <div class="chart-label">3 meses</div>
+                                    <div class="chart-bar-container">
+                                        <div class="chart-bar-fill" style="width: ${(flight.threeMonths / maxPrice) * 100}%; background: linear-gradient(90deg, #f39c12 0%, #e67e22 100%);">R$ ${flight.threeMonths}</div>
+                                    </div>
+                                </div>
+                                <div class="chart-bar">
+                                    <div class="chart-label">1 ano</div>
+                                    <div class="chart-bar-container">
+                                        <div class="chart-bar-fill" style="width: ${(flight.year / maxPrice) * 100}%; background: linear-gradient(90deg, #27ae60 0%, #229954 100%);">R$ ${flight.year}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flight-details">
+                                <div class="detail-item"><span class="detail-label">🛫 Ida</span><span class="detail-value">${new Date(departure).toLocaleDateString('pt-BR')}</span></div>
+                                <div class="detail-item"><span class="detail-label">🛬 Volta</span><span class="detail-value">${new Date(returnDate).toLocaleDateString('pt-BR')}</span></div>
+                                <div class="detail-item"><span class="detail-label">⏱️ Duração</span><span class="detail-value">${flight.duration}</span></div>
+                                <div class="detail-item"><span class="detail-label">🔄 Escalas</span><span class="detail-value">${flight.stops}</span></div>
+                            </div>
+                            <button class="share-result-btn" onclick="shareResult()">📤 Compartilhar Resultado</button>
+                        </div>
+                    </div>
+                `;
+            }, 600);
+        }
+
+        function openSettings() {
+            document.getElementById('settingsModal').classList.add('active');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('active');
+        }
+
+        function selectColor(btn) {
+            document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedPrimaryColor = btn.dataset.primary;
+            selectedSecondaryColor = btn.dataset.secondary;
+        }
+
+        function selectIcon(btn) {
+            document.querySelectorAll('.icon-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedIcon = btn.dataset.icon;
+        }
+
+        function applySettings() {
+            document.documentElement.style.setProperty('--primary-color', selectedPrimaryColor);
+            document.documentElement.style.setProperty('--secondary-color', selectedSecondaryColor);
+            document.getElementById('appIcon').textContent = selectedIcon;
+            
+            // Salvar no localStorage
+            localStorage.setItem('primaryColor', selectedPrimaryColor);
+            localStorage.setItem('secondaryColor', selectedSecondaryColor);
+            localStorage.setItem('appIcon', selectedIcon);
+            
+            closeSettings();
+            showToast('✅ Configurações aplicadas!');
+            
+            // Atualizar resultados se existirem
+            if (currentSearchData) {
+                displayResults(currentSearchData.destination, currentSearchData.departure, currentSearchData.returnDate);
+            }
+        }
+
+        function loadSettings() {
+            const savedPrimary = localStorage.getItem('primaryColor');
+            const savedSecondary = localStorage.getItem('secondaryColor');
+            const savedIcon = localStorage.getItem('appIcon');
+            
+            if (savedPrimary) {
+                selectedPrimaryColor = savedPrimary;
+                document.documentElement.style.setProperty('--primary-color', savedPrimary);
+            }
+            if (savedSecondary) {
+                selectedSecondaryColor = savedSecondary;
+                document.documentElement.style.setProperty('--secondary-color', savedSecondary);
+            }
+            if (savedIcon) {
+                selectedIcon = savedIcon;
+                document.getElementById('appIcon').textContent = savedIcon;
+            }
+        }
+
+        async function shareApp() {
+            const shareData = {
+                title: '✈️ Monitor de Passagens Aéreas',
+                text: 'Encontre as melhores passagens de Montes Claros para os EUA! Compare preços atuais com histórico de 3 meses e 1 ano. 💰',
+                url: window.location.href
+            };
+
+            try {
+                if (navigator.share) {
+                    await navigator.share(shareData);
+                    showToast('✅ Compartilhado com sucesso!');
+                } else {
+                    // Fallback: copiar link
+                    await navigator.clipboard.writeText(window.location.href);
+                    showToast('📋 Link copiado para a área de transferência!');
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    showToast('❌ Erro ao compartilhar');
+                }
+            }
+        }
+
+        async function shareResult() {
+            if (!currentSearchData) return;
+            
+            const flight = flightData[currentSearchData.destination];
+            const cityName = cityNames[currentSearchData.destination];
+            const savings = flight.current - flight.year;
+            
+            const shareText = `✈️ Voo ${cityName}
+💰 Preço Atual: R$ ${flight.current.toLocaleString('pt-BR')}
+📊 Menor (3m): R$ ${flight.threeMonths.toLocaleString('pt-BR')}
+📈 Menor (1a): R$ ${flight.year.toLocaleString('pt-BR')}
+💡 Economia: R$ ${savings.toLocaleString('pt-BR')}
+
+Encontre os melhores preços em: ${window.location.href}`;
+
+            try {
+                if (navigator.share) {
+                    await navigator.share({
+                        title: `Voo para ${cityName}`,
+                        text: shareText
+                    });
+                    showToast('✅ Resultado compartilhado!');
+                } else {
+                    await navigator.clipboard.writeText(shareText);
+                    showToast('📋 Resultado copiado!');
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    showToast('❌ Erro ao compartilhar');
+                }
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Fechar modal ao clicar fora
+        document.getElementById('settingsModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeSettings();
+            }
+        });
+    </script>
+</body>
+</html>
